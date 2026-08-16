@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ARIA — Learning Agent · Live Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:      #080B11;
+  --bg2:     #0E1219;
+  --bg3:     #141A24;
+  --bg4:     #1C2333;
+  --border:  rgba(255,255,255,0.06);
+  --border2: rgba(255,255,255,0.11);
+  --teal:    #00D4AA;
+  --teal2:   #00F5C4;
+  --violet:  #8B5CF6;
+  --amber:   #F59E0B;
+  --blue:    #3B82F6;
+  --red:     #EF4444;
+  --text:    #E2E8F0;
+  --text2:   #94A3B8;
+  --text3:   #475569;
+  --mono:    'JetBrains Mono', monospace;
+  --sans:    'Space Grotesk', sans-serif;
+  --r:       10px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:13px;display:flex;flex-direction:column}
+
+/* ── LAYOUT ── */
+.shell{display:grid;grid-template-columns:260px 1fr 300px;grid-template-rows:52px 1fr;height:100vh;overflow:hidden}
+
+/* ── TOP BAR ── */
+.topbar{grid-column:1/-1;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:20px;position:relative;z-index:10}
+.logo{display:flex;align-items:center;gap:9px;margin-right:8px}
+.pulse-ring{position:relative;width:10px;height:10px}
+.pulse-ring::before{content:'';position:absolute;inset:-3px;border-radius:50%;border:1.5px solid var(--teal);animation:ring 2s infinite;opacity:.5}
+.pulse-ring::after{content:'';position:absolute;inset:0;background:var(--teal);border-radius:50%}
+@keyframes ring{0%{transform:scale(1);opacity:.6}100%{transform:scale(2.2);opacity:0}}
+.logo-text{font-family:var(--mono);font-size:16px;font-weight:500;color:var(--teal);letter-spacing:.12em}
+.logo-sub{font-family:var(--mono);font-size:10px;color:var(--text3);letter-spacing:.1em;text-transform:uppercase}
+.tb-sep{width:1px;height:24px;background:var(--border2)}
+.tb-status{display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:11px;color:var(--text3)}
+.tb-dot{width:6px;height:6px;border-radius:50%;background:var(--teal);animation:dot-pulse 2s infinite}
+@keyframes dot-pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.tb-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.tb-badge{font-family:var(--mono);font-size:10px;color:var(--text3);border:1px solid var(--border2);padding:3px 10px;border-radius:20px;background:var(--bg3)}
+.tb-time{font-family:var(--mono);font-size:11px;color:var(--text3);letter-spacing:.05em}
+
+/* ── LEFT: EXCEL PANE ── */
+.left-pane{background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.pane-hdr{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+.pane-tag{font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.12em;color:var(--text3)}
+.pane-title{font-size:12px;font-weight:600;color:var(--text);flex:1}
+.pane-body{flex:1;padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.pane-body::-webkit-scrollbar{width:3px}
+.pane-body::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+/* excel mock */
+.excel-window{background:#1D2D1A;border:1px solid #2A4A25;border-radius:8px;overflow:hidden;flex-shrink:0}
+.excel-tb{background:#217346;padding:5px 10px;display:flex;align-items:center;gap:6px}
+.excel-dot{width:7px;height:7px;border-radius:50%}
+.excel-tabs{background:#195A36;padding:3px 8px;display:flex;gap:1px}
+.excel-tab{font-family:var(--mono);font-size:9px;color:#7EC8A4;padding:3px 8px;background:#217346;border-radius:3px 3px 0 0}
+.excel-tab.active{background:#F0F0F0;color:#217346;font-weight:600}
+.excel-grid{background:#FAFAFA;padding:4px}
+.excel-row{display:flex}
+.excel-cell{border:1px solid #D0D0D0;padding:2px 6px;font-family:var(--mono);font-size:9px;color:#333;min-width:44px;height:18px;overflow:hidden;white-space:nowrap;flex-shrink:0}
+.excel-cell.hdr{background:#E8E8E8;color:#666;font-weight:600}
+.excel-cell.formula{color:#1B6CA8;font-weight:500}
+.excel-cell.active-cell{outline:2px solid #217346;outline-offset:-2px;background:#E8F5E9}
+
+.evidence-feed{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.ev-item{background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:9px 12px;font-size:11px;color:var(--text2);line-height:1.5;transition:border-color .3s}
+.ev-item.new{border-color:var(--teal);animation:ev-in .4s ease}
+@keyframes ev-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.ev-source{font-family:var(--mono);font-size:9px;color:var(--text3);margin-bottom:3px;text-transform:uppercase;letter-spacing:.08em}
+
+/* ── CENTRE: SKILL MAP ── */
+.centre-pane{display:flex;flex-direction:column;overflow:hidden;position:relative}
+.map-hdr{padding:12px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;background:var(--bg2)}
+.map-legend{display:flex;gap:14px;margin-left:auto}
+.leg{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text3)}
+.leg-d{width:7px;height:7px;border-radius:50%}
+canvas{flex:1;display:block}
+
+/* ── RIGHT: ACTIVITY ── */
+.right-pane{background:var(--bg2);border-left:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.right-scroll{flex:1;overflow-y:auto;padding:12px}
+.right-scroll::-webkit-scrollbar{width:3px}
+.right-scroll::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.sec-label{font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.12em;color:var(--text3);margin-bottom:8px;padding-left:2px}
+
+/* skill cards */
+.skill-card{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:7px;transition:border-color .3s}
+.skill-card.highlight{border-color:var(--teal);animation:card-glow .5s ease}
+@keyframes card-glow{0%{box-shadow:0 0 0 0 rgba(0,212,170,.4)}100%{box-shadow:0 0 0 8px rgba(0,212,170,0)}}
+.sc-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:5px}
+.sc-name{font-size:12px;font-weight:600;color:var(--text);line-height:1.3}
+.sc-cat{font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.08em;padding:1px 6px;border-radius:10px}
+.sc-bar-bg{height:4px;background:rgba(255,255,255,.06);border-radius:2px;margin-bottom:5px;overflow:hidden}
+.sc-bar{height:4px;border-radius:2px;transition:width 1.2s cubic-bezier(.4,0,.2,1)}
+.sc-foot{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:var(--text3)}
+.fr-dot{display:inline-block;width:5px;height:5px;border-radius:50%;margin-right:3px;vertical-align:middle}
+
+/* inference in progress */
+.infer-bar{background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:10px 14px;margin-bottom:10px;display:none}
+.infer-bar.active{display:block}
+.infer-label{font-family:var(--mono);font-size:10px;color:var(--amber);text-transform:uppercase;letter-spacing:.1em;margin-bottom:5px}
+.infer-text{font-size:12px;color:var(--text2);line-height:1.5}
+.dots-anim::after{content:'';animation:dots 1.2s infinite}
+@keyframes dots{0%{content:''}33%{content:'.'}66%{content:'..'}100%{content:'...'}}
+
+/* ── POPUP ── */
+.popup-overlay{position:fixed;inset:0;pointer-events:none;z-index:999}
+.popup{
+  position:absolute;bottom:24px;right:24px;width:340px;
+  background:var(--bg3);border:1px solid var(--teal);border-radius:12px;
+  overflow:hidden;pointer-events:all;
+  box-shadow:0 0 40px rgba(0,212,170,.15),0 20px 60px rgba(0,0,0,.6);
+  animation:pop-in .35s cubic-bezier(.34,1.56,.64,1);
+  display:none;
+}
+@keyframes pop-in{from{opacity:0;transform:translateY(20px) scale(.95)}to{opacity:1;transform:none}}
+.popup.visible{display:block}
+.pop-hdr{padding:10px 16px;background:rgba(0,212,170,.08);border-bottom:1px solid rgba(0,212,170,.15);display:flex;align-items:center;gap:8px}
+.pop-hdr-icon{font-size:14px}
+.pop-hdr-text{font-family:var(--mono);font-size:10px;color:var(--teal);text-transform:uppercase;letter-spacing:.1em;flex:1}
+.pop-hdr-cat{font-family:var(--mono);font-size:9px;color:var(--text3)}
+.pop-body{padding:16px}
+.pop-skill{font-size:16px;font-weight:700;color:var(--text);margin-bottom:4px;line-height:1.2}
+.pop-reason{font-size:12px;color:var(--text2);line-height:1.5;margin-bottom:12px}
+.pop-meta{display:flex;gap:16px;margin-bottom:14px}
+.pop-meta-item{display:flex;flex-direction:column;gap:2px}
+.pop-meta-label{font-family:var(--mono);font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em}
+.pop-meta-val{font-family:var(--mono);font-size:13px;font-weight:500;color:var(--text)}
+.conf-bar-bg{height:5px;background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden;margin-bottom:14px}
+.conf-bar-fg{height:5px;border-radius:3px;background:var(--teal);transition:width 1s .2s cubic-bezier(.4,0,.2,1);width:0}
+.pop-btns{display:flex;gap:8px}
+.pop-yes{flex:1;background:var(--teal);color:#080B11;font-family:var(--sans);font-size:12px;font-weight:700;border:none;border-radius:7px;padding:9px;cursor:pointer;transition:all .15s;letter-spacing:.02em}
+.pop-yes:hover{background:var(--teal2);transform:translateY(-1px)}
+.pop-no{padding:9px 16px;background:var(--bg4);color:var(--text3);font-family:var(--sans);font-size:12px;border:1px solid var(--border2);border-radius:7px;cursor:pointer;transition:all .15s}
+.pop-no:hover{color:var(--text);border-color:var(--text3)}
+
+/* decay alert */
+.decay-alert{background:rgba(245,158,11,.06);border:1px solid rgba(245,158,11,.25);border-radius:8px;padding:10px 14px;margin-bottom:8px;display:none}
+.decay-alert.show{display:block}
+.da-label{font-family:var(--mono);font-size:9px;color:var(--amber);text-transform:uppercase;letter-spacing:.1em;margin-bottom:3px}
+.da-text{font-size:11px;color:var(--text2);line-height:1.4}
+
+/* ── DEMO CONTROL BAR ── */
+.demo-bar{background:var(--bg2);border-top:1px solid var(--border);padding:10px 20px;display:flex;align-items:center;gap:12px}
+.demo-label{font-family:var(--mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.1em;margin-right:4px}
+.demo-btn{font-family:var(--mono);font-size:11px;padding:6px 14px;border-radius:6px;cursor:pointer;border:1px solid var(--border2);background:var(--bg3);color:var(--text2);transition:all .15s;text-transform:uppercase;letter-spacing:.06em}
+.demo-btn:hover{border-color:var(--teal);color:var(--teal)}
+.demo-btn.primary{background:var(--teal);color:#080B11;border-color:var(--teal);font-weight:600}
+.demo-btn.primary:hover{background:var(--teal2)}
+.demo-progress{flex:1;height:3px;background:var(--border2);border-radius:2px;overflow:hidden;margin-left:8px}
+.demo-prog-fill{height:3px;background:var(--teal);border-radius:2px;transition:width .5s}
+.demo-step{font-family:var(--mono);font-size:10px;color:var(--text3)}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="logo">
+    <div class="pulse-ring"></div>
+    <span class="logo-text">ARIA</span>
+  </div>
+  <span class="logo-sub">Autonomous Reskilling Intelligence Agent</span>
+  <div class="tb-sep"></div>
+  <div class="tb-status">
+    <div class="tb-dot"></div>
+    <span id="tbStatus">Monitoring active · Excel + Manual evidence</span>
+  </div>
+  <div class="tb-right">
+    <span class="tb-badge">Capgemini Invent · WT Practice Demo</span>
+    <span class="tb-time" id="tbTime">--:--:--</span>
+  </div>
+</div>
+
+<!-- LEFT: EXCEL SIM -->
+<div class="left-pane">
+  <div class="pane-hdr">
+    <span class="pane-tag">Input</span>
+    <span class="pane-title">Evidence Stream</span>
+    <span style="font-family:var(--mono);font-size:9px;color:var(--teal)">LIVE</span>
+  </div>
+  <div class="pane-body" id="leftPane">
+
+    <!-- Static Excel mock -->
+    <div class="excel-window">
+      <div class="excel-tb">
+        <div class="excel-dot" style="background:#FF5F57"></div>
+        <div class="excel-dot" style="background:#FFBD2E"></div>
+        <div class="excel-dot" style="background:#28C840"></div>
+        <span style="font-family:var(--mono);font-size:9px;color:#A8D5B8;margin-left:8px">WT_Skills_Assessment.xlsx</span>
+      </div>
+      <div class="excel-tabs">
+        <div class="excel-tab active">Dashboard</div>
+        <div class="excel-tab">Raw Data</div>
+        <div class="excel-tab">Analysis</div>
+      </div>
+      <div class="excel-grid" id="excelGrid">
+        <div class="excel-row">
+          <div class="excel-cell hdr"></div>
+          <div class="excel-cell hdr">A</div>
+          <div class="excel-cell hdr">B</div>
+          <div class="excel-cell hdr">C</div>
+          <div class="excel-cell hdr">D</div>
+          <div class="excel-cell hdr">E</div>
+        </div>
+        <div class="excel-row">
+          <div class="excel-cell hdr">1</div>
+          <div class="excel-cell" style="font-weight:600;color:#217346">Consultant</div>
+          <div class="excel-cell" style="font-weight:600;color:#217346">Dept</div>
+          <div class="excel-cell" style="font-weight:600;color:#217346">Score</div>
+          <div class="excel-cell" style="font-weight:600;color:#217346">Gap</div>
+          <div class="excel-cell" style="font-weight:600;color:#217346">Flag</div>
+        </div>
+        <div class="excel-row">
+          <div class="excel-cell hdr">2</div>
+          <div class="excel-cell">Arjun M.</div>
+          <div class="excel-cell">WT</div>
+          <div class="excel-cell">78</div>
+          <div class="excel-cell formula">=D2-C2</div>
+          <div class="excel-cell formula" id="ec1">=IF(D2&lt;70,"⚠","")</div>
+        </div>
+        <div class="excel-row">
+          <div class="excel-cell hdr">3</div>
+          <div class="excel-cell">Priya S.</div>
+          <div class="excel-cell">OD</div>
+          <div class="excel-cell">62</div>
+          <div class="excel-cell formula">=D3-C3</div>
+          <div class="excel-cell active-cell" id="ec2">=VLOOKUP(A3,</div>
+        </div>
+        <div class="excel-row">
+          <div class="excel-cell hdr">4</div>
+          <div class="excel-cell">Rohit K.</div>
+          <div class="excel-cell">WT</div>
+          <div class="excel-cell">85</div>
+          <div class="excel-cell formula">=D4-C4</div>
+          <div class="excel-cell formula" id="ec3"></div>
+        </div>
+        <div class="excel-row">
+          <div class="excel-cell hdr">5</div>
+          <div class="excel-cell">Meera L.</div>
+          <div class="excel-cell">L&D</div>
+          <div class="excel-cell">71</div>
+          <div class="excel-cell formula">=D5-C5</div>
+          <div class="excel-cell formula" id="ec4"></div>
+        </div>
+        <div class="excel-row">
+          <div class="excel-cell hdr">6</div>
+          <div class="excel-cell" style="color:#888">TOTAL</div>
+          <div class="excel-cell"></div>
+          <div class="excel-cell formula" id="ec5">=SUM(C2:C5)</div>
+          <div class="excel-cell"></div>
+          <div class="excel-cell formula" id="ec6"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="evidence-feed" id="evidenceFeed">
+      <div style="font-family:var(--mono);font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.1em;margin-bottom:2px">Evidence log</div>
+    </div>
+  </div>
+</div>
+
+<!-- CENTRE: SKILL MAP -->
+<div class="centre-pane">
+  <div class="map-hdr">
+    <span class="pane-tag">Live Skill Map</span>
+    <span class="pane-title">Consultant Skill Graph · 120-Node Architecture</span>
+    <div class="map-legend">
+      <div class="leg"><div class="leg-d" style="background:#00D4AA"></div>Excel</div>
+      <div class="leg"><div class="leg-d" style="background:#8B5CF6"></div>AI & GenAI</div>
+      <div class="leg"><div class="leg-d" style="background:#3B82F6"></div>Data</div>
+      <div class="leg"><div class="leg-d" style="background:#F59E0B"></div>WT Consulting</div>
+    </div>
+  </div>
+  <canvas id="mapCanvas"></canvas>
+</div>
+
+<!-- RIGHT: ACTIVITY -->
+<div class="right-pane">
+  <div class="pane-hdr">
+    <span class="pane-tag">Graph</span>
+    <span class="pane-title">Skill Profile</span>
+    <span class="pane-tag" id="skillCount">0 skills</span>
+  </div>
+  <div class="right-scroll" id="rightScroll">
+
+    <div class="infer-bar" id="inferBar">
+      <div class="infer-label">⬡ Inferring<span class="dots-anim"></span></div>
+      <div class="infer-text" id="inferText">Scanning evidence...</div>
+    </div>
+
+    <div class="decay-alert" id="decayAlert">
+      <div class="da-label">⏱ Decay engine</div>
+      <div class="da-text" id="decayText"></div>
+    </div>
+
+    <div class="sec-label">Confirmed Skills</div>
+    <div id="skillCards"></div>
+  </div>
+</div>
+
+</div>
+
+<!-- POPUP -->
+<div class="popup-overlay">
+  <div class="popup" id="popup">
+    <div class="pop-hdr">
+      <span class="pop-hdr-icon">⬡</span>
+      <span class="pop-hdr-text">ARIA detected a skill</span>
+      <span class="pop-hdr-cat" id="popCat">Excel</span>
+    </div>
+    <div class="pop-body">
+      <div class="pop-skill" id="popSkill">VLOOKUP / XLOOKUP</div>
+      <div class="pop-reason" id="popReason">Used VLOOKUP to match consultant IDs against a reference table, clearly demonstrating lookup function proficiency.</div>
+      <div class="pop-meta">
+        <div class="pop-meta-item">
+          <span class="pop-meta-label">Confidence</span>
+          <span class="pop-meta-val" id="popConf">87%</span>
+        </div>
+        <div class="pop-meta-item">
+          <span class="pop-meta-label">Freshness</span>
+          <span class="pop-meta-val" style="color:var(--teal)" id="popFresh">High</span>
+        </div>
+        <div class="pop-meta-item">
+          <span class="pop-meta-label">Source</span>
+          <span class="pop-meta-val" id="popSource">Excel</span>
+        </div>
+      </div>
+      <div class="conf-bar-bg"><div class="conf-bar-fg" id="popBar"></div></div>
+      <div class="pop-btns">
+        <button class="pop-yes" onclick="acceptSkill()">✓ &nbsp;Yes, add to graph</button>
+        <button class="pop-no" onclick="rejectSkill()">✕ No</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DEMO CONTROL BAR -->
+<div class="demo-bar" style="grid-column:1/-1">
+  <span class="demo-label">Demo</span>
+  <button class="demo-btn primary" id="playBtn" onclick="runDemo()">▶ Start Demo</button>
+  <button class="demo-btn" onclick="resetDemo()">↺ Reset</button>
+  <div class="demo-progress"><div class="demo-prog-fill" id="progFill" style="width:0%"></div></div>
+  <span class="demo-step" id="demoStep">Ready — press Start Demo</span>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════
+//  DATA
+// ════════════════════════════════════════════════════════════
+const CAT_COL = {
+  'Excel':       '#00D4AA',
+  'AI & GenAI':  '#8B5CF6',
+  'Data':        '#3B82F6',
+  'WT Consulting':'#F59E0B',
+};
+
+const DEMO_SEQUENCE = [
+  {
+    delay: 0,
+    phase: 'evidence',
+    evidenceText: 'ARIA scanning Excel · WT_Skills_Assessment.xlsx',
+    evidenceSource: 'Excel · Sheet: Dashboard',
+    excelAnim: 'vlookup',
+  },
+  {
+    delay: 2200,
+    phase: 'infer',
+    inferMsg: 'Parsing formula patterns across 4 rows · matching to taxonomy',
+  },
+  {
+    delay: 4400,
+    phase: 'popup',
+    skill: 'VLOOKUP / XLOOKUP',
+    cat: 'Excel',
+    confidence: 0.87,
+    reason: 'Active VLOOKUP formula detected in cell E3 referencing a cross-sheet lookup. Demonstrates proficient use of Excel lookup functions.',
+    source: 'Excel',
+  },
+  {
+    delay: 0,
+    phase: 'evidence',
+    evidenceText: 'Pivot table inserted · revenue by region analysis',
+    evidenceSource: 'Excel · Sheet: Analysis',
+    excelAnim: 'pivot',
+  },
+  {
+    delay: 2200,
+    phase: 'infer',
+    inferMsg: 'PivotTable object detected · 3 row fields, 2 value fields · inferring skill',
+  },
+  {
+    delay: 4400,
+    phase: 'popup',
+    skill: 'Pivot Tables',
+    cat: 'Excel',
+    confidence: 0.81,
+    reason: 'Pivot table with region and department grouping added to analysis sheet — demonstrates data summarisation and aggregation skills.',
+    source: 'Excel',
+  },
+  {
+    delay: 0,
+    phase: 'evidence',
+    evidenceText: 'Manual log: "Used ChatGPT to write a prompt for a skill gap analysis of GCC clients — structured the output as a JSON taxonomy"',
+    evidenceSource: 'Manual · AI & GenAI domain',
+  },
+  {
+    delay: 2500,
+    phase: 'infer',
+    inferMsg: 'Parsing manual evidence · detecting GenAI tool usage + structured prompt design',
+  },
+  {
+    delay: 4800,
+    phase: 'popup',
+    skill: 'Prompt Engineering',
+    cat: 'AI & GenAI',
+    confidence: 0.79,
+    reason: 'Evidence describes designing a structured prompt for a specific consulting output (skill taxonomy in JSON format) — clear prompt engineering application.',
+    source: 'Manual',
+  },
+  {
+    delay: 0,
+    phase: 'evidence',
+    evidenceText: 'Manual log: "Designed the ARIA agentic AI workflow — Perceive, Plan, Act, Reflect loop using LangGraph architecture"',
+    evidenceSource: 'Manual · AI & GenAI domain',
+  },
+  {
+    delay: 2500,
+    phase: 'infer',
+    inferMsg: 'Detecting agentic architecture concepts · multi-stage loop design · agent orchestration',
+  },
+  {
+    delay: 4800,
+    phase: 'popup',
+    skill: 'Agentic AI Design',
+    cat: 'AI & GenAI',
+    confidence: 0.84,
+    reason: 'Explicitly designed a multi-stage agentic loop (Perceive → Plan → Act → Reflect) using an agent orchestration framework — clear agentic AI architecture work.',
+    source: 'Manual',
+  },
+  {
+    delay: 0,
+    phase: 'evidence',
+    evidenceText: 'Manual log: "Built workforce gap analysis for a GCC client — mapped skills demand vs supply, created the heatmap"',
+    evidenceSource: 'Manual · WT Consulting domain',
+  },
+  {
+    delay: 2500,
+    phase: 'infer',
+    inferMsg: 'GCC context detected · supply-demand gap mapping · WT consulting taxonomy match',
+  },
+  {
+    delay: 4800,
+    phase: 'popup',
+    skill: 'Workforce Gap Analysis',
+    cat: 'WT Consulting',
+    confidence: 0.88,
+    reason: 'Delivered a GCC-specific workforce gap analysis including skill demand mapping and visual heatmap output — core WT consulting deliverable.',
+    source: 'Manual',
+  },
+  {
+    delay: 0,
+    phase: 'decay',
+    decaySkill: 'VLOOKUP / XLOOKUP',
+    decayMsg: '"VLOOKUP / XLOOKUP" has not been demonstrated in 32 days. Confidence decaying from 87% → 71%. ARIA recommends a refresher exercise.',
+  },
+];
+
+// ════════════════════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════════════════════
+let skills = [];
+let pendingSkill = null;
+let demoRunning = false;
+let demoTimer = null;
+let stepIdx = 0;
+let totalSteps = 0;
+
+// ════════════════════════════════════════════════════════════
+//  CLOCK
+// ════════════════════════════════════════════════════════════
+function tickClock() {
+  document.getElementById('tbTime').textContent =
+    new Date().toLocaleTimeString('en-IN', {hour12: false});
+}
+setInterval(tickClock, 1000); tickClock();
+
+// ════════════════════════════════════════════════════════════
+//  EXCEL ANIMATIONS
+// ════════════════════════════════════════════════════════════
+function animateExcel(type) {
+  if (type === 'vlookup') {
+    document.getElementById('ec2').textContent = '=VLOOKUP(A3,Ref!$A:$C,3,0)';
+    document.getElementById('ec2').classList.add('active-cell');
+    setTimeout(() => document.getElementById('ec2').classList.remove('active-cell'), 1800);
+  } else if (type === 'pivot') {
+    document.getElementById('ec5').textContent = '=GETPIVOTDATA(...)';
+    document.getElementById('ec6').textContent = '=COUNTIF(E2:E5,"⚠")';
+    [document.getElementById('ec5'), document.getElementById('ec6')].forEach(el => {
+      el.classList.add('active-cell');
+      setTimeout(() => el.classList.remove('active-cell'), 1800);
+    });
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+//  EVIDENCE LOG
+// ════════════════════════════════════════════════════════════
+function addEvidence(text, source) {
+  const feed = document.getElementById('evidenceFeed');
+  const el = document.createElement('div');
+  el.className = 'ev-item new';
+  el.innerHTML = `<div class="ev-source">${source}</div>${text}`;
+  feed.insertBefore(el, feed.children[1]);
+  setTimeout(() => el.classList.remove('new'), 600);
+}
+
+// ════════════════════════════════════════════════════════════
+//  INFERENCE BAR
+// ════════════════════════════════════════════════════════════
+function showInferring(msg) {
+  const bar = document.getElementById('inferBar');
+  bar.classList.add('active');
+  document.getElementById('inferText').textContent = msg;
+  document.getElementById('tbStatus').textContent = '⬡ Inferring skill · Claude AI processing';
+}
+function hideInferring() {
+  document.getElementById('inferBar').classList.remove('active');
+  document.getElementById('tbStatus').textContent = 'Monitoring active · Excel + Manual evidence';
+}
+
+// ════════════════════════════════════════════════════════════
+//  POPUP
+// ════════════════════════════════════════════════════════════
+function showPopup(data) {
+  pendingSkill = data;
+  document.getElementById('popSkill').textContent   = data.skill;
+  document.getElementById('popCat').textContent     = data.cat;
+  document.getElementById('popReason').textContent  = data.reason;
+  document.getElementById('popConf').textContent    = Math.round(data.confidence * 100) + '%';
+  document.getElementById('popFresh').textContent   = 'High';
+  document.getElementById('popSource').textContent  = data.source;
+  const bar = document.getElementById('popBar');
+  bar.style.width = '0%';
+  bar.style.background = CAT_COL[data.cat] || '#00D4AA';
+  document.getElementById('popup').classList.add('visible');
+  requestAnimationFrame(() => {
+    setTimeout(() => { bar.style.width = Math.round(data.confidence * 100) + '%'; }, 80);
+  });
+  hideInferring();
+}
+
+function acceptSkill() {
+  if (!pendingSkill) return;
+  const s = pendingSkill;
+  document.getElementById('popup').classList.remove('visible');
+
+  // Add to skills
+  const existing = skills.find(x => x.skill === s.skill);
+  if (existing) {
+    existing.score = Math.min(1, existing.score + s.confidence * 0.3);
+    existing.count++;
+    existing.fresh = 'High';
+  } else {
+    skills.push({
+      skill: s.skill, cat: s.cat, score: s.confidence,
+      count: 1, fresh: 'High', lastSeen: 'Just now',
+    });
+  }
+
+  pendingSkill = null;
+  renderSkillCards();
+  drawMap();
+
+  document.getElementById('tbStatus').textContent = `✓ "${s.skill}" added to skill graph`;
+  setTimeout(() => {
+    document.getElementById('tbStatus').textContent = 'Monitoring active · Excel + Manual evidence';
+  }, 2000);
+
+  // Resume demo
+  setTimeout(resumeDemo, 600);
+}
+
+function rejectSkill() {
+  document.getElementById('popup').classList.remove('visible');
+  pendingSkill = null;
+  setTimeout(resumeDemo, 400);
+}
+
+// ════════════════════════════════════════════════════════════
+//  DECAY ALERT
+// ════════════════════════════════════════════════════════════
+function showDecay(msg, skillName) {
+  const alert = document.getElementById('decayAlert');
+  document.getElementById('decayText').textContent = msg;
+  alert.classList.add('show');
+
+  // update skill visual
+  const sk = skills.find(x => x.skill === skillName);
+  if (sk) {
+    sk.score = Math.max(0.1, sk.score * 0.82);
+    sk.fresh = 'Low';
+    sk.lastSeen = '32 days ago';
+    renderSkillCards();
+    drawMap();
+  }
+
+  setTimeout(() => {
+    alert.classList.remove('show');
+    setTimeout(resumeDemo, 400);
+  }, 3500);
+}
+
+// ════════════════════════════════════════════════════════════
+//  SKILL CARDS
+// ════════════════════════════════════════════════════════════
+function renderSkillCards() {
+  const container = document.getElementById('skillCards');
+  document.getElementById('skillCount').textContent = skills.length + ' skill' + (skills.length !== 1 ? 's' : '');
+
+  container.innerHTML = skills.slice().reverse().map((s, i) => {
+    const col = CAT_COL[s.cat] || '#888';
+    const frCol = s.fresh === 'High' ? '#00D4AA' : s.fresh === 'Medium' ? '#F59E0B' : '#EF4444';
+    return `
+    <div class="skill-card ${i === 0 ? 'highlight' : ''}" id="card_${s.skill.replace(/\W/g,'_')}">
+      <div class="sc-top">
+        <div class="sc-name">${s.skill}</div>
+        <span class="sc-cat" style="background:${col}18;color:${col}">${s.cat}</span>
+      </div>
+      <div class="sc-bar-bg">
+        <div class="sc-bar" style="width:${Math.round(s.score*100)}%;background:${col}"></div>
+      </div>
+      <div class="sc-foot">
+        <span><span class="fr-dot" style="background:${frCol}"></span>${s.fresh} · ${s.lastSeen}</span>
+        <span>${Math.round(s.score*100)}% · ${s.count}× evidenced</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════════════════════════
+//  CANVAS SKILL MAP
+// ════════════════════════════════════════════════════════════
+const canvas = document.getElementById('mapCanvas');
+const ctx    = canvas.getContext('2d');
+let nodes = [];
+let animId;
+
+function resizeCanvas() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width  = rect.width;
+  canvas.height = rect.height - 46; // minus header
+}
+
+function initNodes() {
+  const W = canvas.width, H = canvas.height;
+  const cx = W / 2, cy = H / 2;
+
+  // Background skeleton nodes (faint, unconfirmed)
+  const skeleton = [
+    { skill:'INDEX / MATCH', cat:'Excel', x: cx-180, y: cy-80, ghost:true },
+    { skill:'Power Query',   cat:'Excel', x: cx-140, y: cy+80, ghost:true },
+    { skill:'VBA / Macros',  cat:'Excel', x: cx-200, y: cy+10, ghost:true },
+    { skill:'Data Modelling',cat:'Data',  x: cx+160, y: cy-90, ghost:true },
+    { skill:'Python/Pandas', cat:'Data',  x: cx+200, y: cy+50, ghost:true },
+    { skill:'RAG Concepts',  cat:'AI & GenAI', x: cx+80, y: cy-130, ghost:true },
+    { skill:'Multi-agent Systems', cat:'AI & GenAI', x: cx+60, y: cy+130, ghost:true },
+    { skill:'GCC Talent Strategy', cat:'WT Consulting', x: cx-60, y: cy+140, ghost:true },
+    { skill:'Change Management',   cat:'WT Consulting', x: cx-80, y: cy-120, ghost:true },
+  ];
+
+  nodes = [
+    ...skeleton.map(n => ({...n, score:0, count:0, vx:0, vy:0, r:14 })),
+    ...skills.map((s, i) => {
+      const angle = (i / Math.max(skills.length, 1)) * Math.PI * 2 - Math.PI/2;
+      const radius = 100 + s.score * 40;
+      const existing = nodes.find(n => n.skill === s.skill && !n.ghost);
+      return {
+        skill: s.skill, cat: s.cat, score: s.score, count: s.count,
+        ghost: false, fresh: s.fresh,
+        x: existing ? existing.x : cx + Math.cos(angle) * radius,
+        y: existing ? existing.y : cy + Math.sin(angle) * radius,
+        vx: 0, vy: 0,
+        r: 18 + s.score * 28,
+      };
+    })
+  ];
+}
+
+function simulate() {
+  const W = canvas.width, H = canvas.height;
+  const cx = W/2, cy = H/2;
+  const live = nodes.filter(n => !n.ghost);
+
+  for (let i = 0; i < live.length; i++) {
+    let ax = (cx - live[i].x) * 0.004;
+    let ay = (cy - live[i].y) * 0.004;
+    for (let j = 0; j < nodes.length; j++) {
+      if (nodes[j] === live[i]) continue;
+      const dx = live[i].x - nodes[j].x;
+      const dy = live[i].y - nodes[j].y;
+      const d = Math.sqrt(dx*dx + dy*dy) || 1;
+      const minD = live[i].r + nodes[j].r + 14;
+      if (d < minD) { const f = (minD-d)/d*0.14; ax+=dx*f; ay+=dy*f; }
+    }
+    live[i].vx = (live[i].vx + ax) * 0.78;
+    live[i].vy = (live[i].vy + ay) * 0.78;
+    live[i].x += live[i].vx;
+    live[i].y += live[i].vy;
+    live[i].x = Math.max(live[i].r+8, Math.min(W-live[i].r-8, live[i].x));
+    live[i].y = Math.max(live[i].r+8, Math.min(H-live[i].r-8, live[i].y));
+  }
+}
+
+function drawMap() {
+  if (!animId) loop();
+}
+
+function draw() {
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  // faint grid
+  ctx.strokeStyle = 'rgba(255,255,255,0.02)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x < W; x += 60) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+  for (let y = 0; y < H; y += 60) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+
+  // connect live same-cat nodes
+  const live = nodes.filter(n => !n.ghost);
+  for (let i = 0; i < live.length; i++)
+    for (let j = i+1; j < live.length; j++)
+      if (live[i].cat === live[j].cat) {
+        ctx.beginPath(); ctx.moveTo(live[i].x, live[i].y); ctx.lineTo(live[j].x, live[j].y);
+        ctx.strokeStyle = 'rgba(255,255,255,0.05)'; ctx.lineWidth = 1; ctx.stroke();
+      }
+
+  // ghost nodes
+  nodes.filter(n => n.ghost).forEach(n => {
+    ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, Math.PI*2);
+    ctx.strokeStyle = 'rgba(255,255,255,0.07)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.03)'; ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.font = '10px "Space Grotesk"'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(n.skill.split('/')[0].trim().slice(0,12), n.x, n.y);
+  });
+
+  // live nodes
+  live.forEach(n => {
+    const col = CAT_COL[n.cat] || '#888';
+    const r = n.r;
+
+    // glow
+    const g = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, r*2);
+    g.addColorStop(0, col + '28'); g.addColorStop(1, 'transparent');
+    ctx.beginPath(); ctx.arc(n.x, n.y, r*2, 0, Math.PI*2);
+    ctx.fillStyle = g; ctx.fill();
+
+    // fill
+    ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, Math.PI*2);
+    ctx.fillStyle = col + '1A'; ctx.fill();
+    ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.stroke();
+
+    // confidence arc
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, r, -Math.PI/2, -Math.PI/2 + n.score * Math.PI*2);
+    ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.stroke();
+
+    // freshness dot
+    const frCol = n.fresh === 'High' ? '#00D4AA' : n.fresh === 'Low' ? '#EF4444' : '#F59E0B';
+    ctx.beginPath(); ctx.arc(n.x + r*0.68, n.y - r*0.68, 4, 0, Math.PI*2);
+    ctx.fillStyle = frCol; ctx.fill();
+
+    // label
+    ctx.fillStyle = '#E2E8F0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const words = n.skill.split(/[\s\/]/);
+    const fs = Math.max(9, Math.min(11, r * 0.36));
+    ctx.font = `600 ${fs}px "Space Grotesk"`;
+    if (words.length <= 2) {
+      ctx.fillText(words.slice(0,2).join(' '), n.x, n.y);
+    } else {
+      ctx.fillText(words.slice(0, Math.ceil(words.length/2)).join(' '), n.x, n.y-7);
+      ctx.fillText(words.slice(Math.ceil(words.length/2)).join(' '), n.x, n.y+7);
+    }
+
+    // score below
+    ctx.font = `400 9px "JetBrains Mono"`;
+    ctx.fillStyle = col;
+    ctx.fillText(Math.round(n.score*100)+'%', n.x, n.y + r + 11);
+  });
+}
+
+function loop() {
+  simulate(); draw();
+  animId = requestAnimationFrame(loop);
+}
+
+// ════════════════════════════════════════════════════════════
+//  DEMO ENGINE
+// ════════════════════════════════════════════════════════════
+// Build flat timed sequence
+let timedSequence = [];
+function buildSequence() {
+  timedSequence = [];
+  let t = 0;
+  DEMO_SEQUENCE.forEach((step, i) => {
+    t += step.delay;
+    timedSequence.push({ t, step, idx: i });
+  });
+  totalSteps = DEMO_SEQUENCE.filter(s => s.phase === 'popup').length;
+}
+
+let popupWaiting = false; // pause timer while waiting for user to click popup
+
+function runDemo() {
+  if (demoRunning) return;
+  demoRunning = true;
+  document.getElementById('playBtn').disabled = true;
+  document.getElementById('playBtn').textContent = '◉ Running';
+
+  buildSequence();
+  const startT = Date.now();
+  let seqIdx = 0;
+
+  function tick() {
+    if (!demoRunning) return;
+    if (popupWaiting) { demoTimer = setTimeout(tick, 100); return; }
+
+    const elapsed = Date.now() - startT;
+    while (seqIdx < timedSequence.length && timedSequence[seqIdx].t <= elapsed) {
+      processStep(timedSequence[seqIdx].step, timedSequence[seqIdx].idx);
+      seqIdx++;
+    }
+
+    if (seqIdx < timedSequence.length) {
+      demoTimer = setTimeout(tick, 80);
+    } else {
+      // demo done
+      setTimeout(() => {
+        document.getElementById('demoStep').textContent = '✓ Demo complete — all skills added to graph';
+        document.getElementById('playBtn').disabled = false;
+        document.getElementById('playBtn').textContent = '▶ Replay';
+        demoRunning = false;
+      }, 1200);
+    }
+  }
+  tick();
+}
+
+function resumeDemo() { popupWaiting = false; }
+
+function processStep(step, rawIdx) {
+  const popupSteps = DEMO_SEQUENCE.filter(s => s.phase === 'popup');
+  const popupCount = DEMO_SEQUENCE.slice(0, rawIdx+1).filter(s => s.phase === 'popup').length;
+
+  if (step.phase === 'evidence') {
+    if (step.excelAnim) animateExcel(step.excelAnim);
+    addEvidence(step.evidenceText, step.evidenceSource);
+    document.getElementById('demoStep').textContent = 'ARIA observing work · building evidence...';
+  }
+  else if (step.phase === 'infer') {
+    showInferring(step.inferMsg);
+    document.getElementById('demoStep').textContent = 'Claude AI inferring skill from evidence...';
+  }
+  else if (step.phase === 'popup') {
+    popupWaiting = true;
+    showPopup(step);
+    const pct = Math.round((popupCount / popupSteps.length) * 100);
+    document.getElementById('progFill').style.width = pct + '%';
+    document.getElementById('demoStep').textContent = `Skill ${popupCount}/${popupSteps.length} — validate to continue`;
+  }
+  else if (step.phase === 'decay') {
+    showDecay(step.decayMsg, step.decaySkill);
+    document.getElementById('demoStep').textContent = 'Decay engine triggered — skill confidence reducing';
+    popupWaiting = true;
+  }
+}
+
+function resetDemo() {
+  clearTimeout(demoTimer);
+  demoRunning = false;
+  popupWaiting = false;
+  skills = [];
+  pendingSkill = null;
+  document.getElementById('popup').classList.remove('visible');
+  document.getElementById('inferBar').classList.remove('active');
+  document.getElementById('decayAlert').classList.remove('show');
+  document.getElementById('evidenceFeed').innerHTML = '<div style="font-family:var(--mono);font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.1em;margin-bottom:2px">Evidence log</div>';
+  document.getElementById('skillCards').innerHTML = '';
+  document.getElementById('skillCount').textContent = '0 skills';
+  document.getElementById('progFill').style.width = '0%';
+  document.getElementById('demoStep').textContent = 'Ready — press Start Demo';
+  document.getElementById('tbStatus').textContent = 'Monitoring active · Excel + Manual evidence';
+  document.getElementById('playBtn').disabled = false;
+  document.getElementById('playBtn').textContent = '▶ Start Demo';
+  // reset excel
+  document.getElementById('ec2').textContent = '=VLOOKUP(A3,';
+  document.getElementById('ec3').textContent = '';
+  document.getElementById('ec4').textContent = '';
+  document.getElementById('ec5').textContent = '=SUM(C2:C5)';
+  document.getElementById('ec6').textContent = '';
+  initNodes(); drawMap();
+}
+
+// ════════════════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════════════════
+window.addEventListener('resize', () => { resizeCanvas(); initNodes(); });
+resizeCanvas();
+initNodes();
+loop();
+</script>
+</body>
+</html>

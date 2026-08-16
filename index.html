@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Saloni Lohar — Workforce Transformation &amp; People Analytics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Archivo:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#EFF2EE;
+    --panel:#E5EAE1;
+    --ink:#17222B;
+    --blue:#2E5A78;
+    --red:#B3402A;
+    --moss:#6F8259;
+    --line: rgba(23,34,43,0.18);
+    --line-soft: rgba(23,34,43,0.09);
+    --max: 1100px;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:
+      repeating-linear-gradient(0deg, var(--line-soft) 0 1px, transparent 1px 48px),
+      repeating-linear-gradient(90deg, var(--line-soft) 0 1px, transparent 1px 48px),
+      var(--paper);
+    color:var(--ink);
+    font-family:'Archivo', sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600;
+    margin:0;
+  }
+  a{color:inherit;}
+  :focus-visible{outline:2px solid var(--red); outline-offset:3px;}
+  .mono{font-family:'IBM Plex Mono', monospace;}
+
+  .wrap{max-width:var(--max); margin:0 auto; padding:0 32px; position:relative;}
+
+  .tick{position:relative;}
+  .tick::before,.tick::after{content:"";position:absolute;width:16px;height:16px;border:1.5px solid var(--ink); opacity:0.6;}
+  .tick::before{top:0;left:0;border-right:none;border-bottom:none;}
+  .tick::after{bottom:0;right:0;border-left:none;border-top:none;}
+
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--red);
+    margin:0 0 20px;
+  }
+  .section-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color:var(--blue);
+    margin:0 0 30px;
+    display:flex;
+    align-items:baseline;
+    gap:14px;
+  }
+  .section-label::after{
+    content:"";
+    flex:1;
+    height:1px;
+    background:var(--line);
+  }
+
+  /* ---------- HERO ---------- */
+  .hero{
+    padding:64px 0 80px;
+  }
+  .hero-panel{
+    border:1.5px solid var(--ink);
+    padding:56px 48px;
+    position:relative;
+  }
+  .hero-panel::before,.hero-panel::after{content:"";position:absolute;width:18px;height:18px;border:2px solid var(--red);}
+  .hero-panel::before{top:-2px;left:-2px;border-right:none;border-bottom:none;}
+  .hero-panel::after{bottom:-2px;right:-2px;border-left:none;border-top:none;}
+  .hero h1{
+    font-size:clamp(38px, 6vw, 60px);
+    line-height:1.05;
+    letter-spacing:-0.01em;
+    max-width:720px;
+  }
+  .hero .dimline{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin:28px 0 24px;
+    color:var(--blue);
+  }
+  .hero .dimline::before,.hero .dimline::after{content:"";flex:0 0 40px;height:1px;background:var(--blue);}
+  .hero .thesis{
+    font-size:clamp(16px, 1.9vw, 19px);
+    line-height:1.65;
+    color:rgba(23,34,43,0.82);
+    max-width:600px;
+    margin:0 0 30px;
+  }
+  .hero-meta{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12.5px;
+    color:rgba(23,34,43,0.6);
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px 22px;
+  }
+  .hero-meta b{color:var(--ink); font-weight:500;}
+
+  /* ---------- WORK ---------- */
+  .work{padding:70px 0;}
+  .card-grid{
+    display:grid;
+    grid-template-columns:repeat(2, 1fr);
+    gap:2px;
+    background:var(--ink);
+    border:1.5px solid var(--ink);
+  }
+  .card{
+    background:var(--paper);
+    padding:32px 30px 28px;
+    display:flex;
+    flex-direction:column;
+    min-height:270px;
+    position:relative;
+    transition:background 0.2s ease;
+  }
+  .card:hover:not(.locked){background:var(--panel);}
+  .card.locked{
+    background:
+      repeating-linear-gradient(45deg, var(--line-soft) 0 6px, transparent 6px 14px),
+      var(--paper);
+    color:rgba(23,34,43,0.55);
+  }
+  .card-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    margin-bottom:18px;
+  }
+  .card-fig{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:rgba(23,34,43,0.45);
+  }
+  .card-tag{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--red);
+    border:1px solid var(--red);
+    padding:3px 8px;
+  }
+  .card.assessment .card-tag{color:var(--moss); border-color:var(--moss);}
+  .card.locked .card-tag{color:rgba(23,34,43,0.4); border-color:rgba(23,34,43,0.3);}
+  .card h3{
+    font-size:25px;
+    margin-bottom:12px;
+  }
+  .card p{
+    font-size:15px;
+    line-height:1.55;
+    margin:0 0 22px;
+    flex:1;
+    color:rgba(23,34,43,0.75);
+  }
+  .card.locked p{color:rgba(23,34,43,0.5);}
+  .card-cta{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    text-decoration:none;
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    color:var(--blue);
+    font-weight:500;
+    border-bottom:1px solid var(--blue);
+    padding-bottom:2px;
+    width:fit-content;
+  }
+  .card-cta .arrow{transition:transform 0.2s ease;}
+  .card:not(.locked):hover .card-cta .arrow{transform:translateX(4px);}
+  .card.locked .card-cta{color:rgba(23,34,43,0.4); border-color:rgba(23,34,43,0.25); cursor:default;}
+
+  /* ---------- PROOF ---------- */
+  .proof{padding:0 0 70px;}
+  .proof-grid{
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    gap:2px;
+    background:var(--ink);
+    border:1.5px solid var(--ink);
+  }
+  .proof-item{
+    background:var(--paper);
+    padding:28px 26px;
+  }
+  .proof-item .num{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size:30px;
+    color:var(--blue);
+    display:block;
+    margin-bottom:8px;
+  }
+  .proof-item .desc{
+    font-size:13.5px;
+    line-height:1.5;
+    color:rgba(23,34,43,0.65);
+  }
+
+  /* ---------- TITLE BLOCK / CONTACT ---------- */
+  .contact{padding:0 0 70px;}
+  .contact h2{
+    font-size:clamp(26px, 3.6vw, 36px);
+    max-width:560px;
+    line-height:1.25;
+    margin-bottom:34px;
+    font-weight:500;
+  }
+  .titleblock{
+    border:1.5px solid var(--ink);
+    display:grid;
+    grid-template-columns:1.4fr 1fr 1fr;
+  }
+  .tb-cell{
+    border-right:1px solid var(--ink);
+    border-top:1px solid var(--ink);
+    padding:16px 18px;
+  }
+  .tb-cell:nth-child(3n){border-right:none;}
+  .tb-cell:nth-child(-n+3){border-top:none;}
+  .tb-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color:rgba(23,34,43,0.5);
+    margin-bottom:6px;
+  }
+  .tb-value{font-size:14.5px;}
+  .tb-value a{text-decoration:none; border-bottom:1px solid var(--blue); color:var(--blue);}
+
+  footer.foot{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:rgba(23,34,43,0.45);
+    padding:24px 0 40px;
+  }
+
+  @media (max-width:760px){
+    .card-grid{grid-template-columns:1fr;}
+    .proof-grid{grid-template-columns:1fr;}
+    .titleblock{grid-template-columns:1fr;}
+    .tb-cell{border-right:none;}
+    .tb-cell:nth-child(-n+3){border-top:1px solid var(--ink);}
+    .tb-cell:first-child{border-top:none;}
+    .hero-panel{padding:40px 24px;}
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto;}
+    .card, .card-cta .arrow{transition:none;}
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap hero">
+  <div class="hero-panel">
+    <p class="eyebrow">Workforce Transformation · People Analytics</p>
+    <h1>Saloni Lohar</h1>
+    <div class="dimline">SYSTEMS FOR SEEING PEOPLE CLEARLY</div>
+    <p class="thesis">I build the tools organizations use to understand their people — assessment engines, learning agents, and skill frameworks, not slide decks about them.</p>
+    <div class="hero-meta">
+      <span><b>MBA</b> — JBIMS MHRD, 2025–27</span>
+      <span><b>Ex</b> — Capgemini Invent</span>
+      <span><b>Ex</b> — Media.net</span>
+    </div>
+  </div>
+</div>
+
+<div class="wrap work">
+  <p class="section-label">Fig. 01 — The Work</p>
+  <div class="card-grid">
+
+    <div class="card">
+      <div class="card-top">
+        <span class="card-fig">01</span>
+        <span class="card-tag">Learning Agent</span>
+      </div>
+      <h3>ARIA</h3>
+      <p>An agentic system that reads live work evidence — not self-reported skills — to build dynamic employee capability profiles in real time.</p>
+      <a class="card-cta" href="aria-demo.html" target="_blank" rel="noopener">View live demo <span class="arrow">→</span></a>
+    </div>
+
+    <div class="card">
+      <div class="card-top">
+        <span class="card-fig">02</span>
+        <span class="card-tag">Upskilling Framework</span>
+      </div>
+      <h3>APEX</h3>
+      <p>A five-layer model — Sense, Assess, Match, Learn, Measure — that closes individual skill gaps using continuous market intelligence.</p>
+      <a class="card-cta" href="apex-demo.html" target="_blank" rel="noopener">View live demo <span class="arrow">→</span></a>
+    </div>
+
+    <div class="card assessment">
+      <div class="card-top">
+        <span class="card-fig">03</span>
+        <span class="card-tag">Talent Assessment</span>
+      </div>
+      <h3>HEART Intelligence</h3>
+      <p>A 100-question, five-domain psychometric assessment built for Epitude Consultants, grounded in frameworks from MSCEIT to Korn Ferry.</p>
+      <a class="card-cta" href="heart-assessment.html" target="_blank" rel="noopener">Take the assessment <span class="arrow">→</span></a>
+    </div>
+
+    <div class="card locked">
+      <div class="card-top">
+        <span class="card-fig">04</span>
+        <span class="card-tag">In Progress</span>
+      </div>
+      <h3>Induction Skill Tracker</h3>
+      <p>A milestone tracker for JBIMS MHRD's incoming batch, built as part of the senior induction committee's onboarding redesign.</p>
+      <span class="card-cta">Coming soon</span>
+    </div>
+
+  </div>
+</div>
+
+<div class="wrap proof">
+  <p class="section-label">Fig. 02 — Proof Points</p>
+  <div class="proof-grid">
+    <div class="proof-item">
+      <span class="num">95%</span>
+      <div class="desc">URL categorization accuracy achieved through model development at Media.net</div>
+    </div>
+    <div class="proof-item">
+      <span class="num">$3M</span>
+      <div class="desc">Annual revenue built through curated contextual marketplaces for global ad brands</div>
+    </div>
+    <div class="proof-item">
+      <span class="num">WEF</span>
+      <div class="desc">Responded to Capgemini Invent's global Future of Jobs RFP with the AI Augmentation Atlas</div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap contact">
+  <p class="section-label">Fig. 03 — Get In Touch</p>
+  <h2>Open to conversations on workforce transformation, people analytics, and consulting roles.</h2>
+  <div class="titleblock">
+    <div class="tb-cell">
+      <div class="tb-label">Name</div>
+      <div class="tb-value">Saloni Lohar</div>
+    </div>
+    <div class="tb-cell">
+      <div class="tb-label">Program</div>
+      <div class="tb-value">JBIMS MHRD, 2025–27</div>
+    </div>
+    <div class="tb-cell">
+      <div class="tb-label">Sheet</div>
+      <div class="tb-value">Portfolio v1</div>
+    </div>
+    <div class="tb-cell">
+      <div class="tb-label">Email</div>
+      <div class="tb-value"><a href="mailto:your.email@jbims.edu">your.email@jbims.edu</a></div>
+    </div>
+    <div class="tb-cell">
+      <div class="tb-label">LinkedIn</div>
+      <div class="tb-value"><a href="#" target="_blank" rel="noopener">Add your link</a></div>
+    </div>
+    <div class="tb-cell">
+      <div class="tb-label">Résumé</div>
+      <div class="tb-value"><a href="#" target="_blank" rel="noopener">Add PDF link</a></div>
+    </div>
+  </div>
+</div>
+
+<footer class="foot wrap">Saloni Lohar — JBIMS MHRD, Batch 2025–27</footer>
+
+</body>
+</html>

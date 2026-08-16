@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>APEX — Upskilling Model · Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:     #080B11;
+  --bg2:    #0E1219;
+  --bg3:    #141A24;
+  --bg4:    #1C2333;
+  --bdr:    rgba(255,255,255,0.06);
+  --bdr2:   rgba(255,255,255,0.11);
+  --text:   #E2E8F0;
+  --text2:  #94A3B8;
+  --text3:  #475569;
+  --mono:   'JetBrains Mono', monospace;
+  --sans:   'Space Grotesk', sans-serif;
+  --l1: #3B82F6;
+  --l2: #8B5CF6;
+  --l3: #F59E0B;
+  --l4: #00D4AA;
+  --l5: #F43F5E;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:13px}
+
+/* === SHELL === */
+.shell{display:flex;flex-direction:column;height:100vh}
+
+/* === TOPBAR === */
+.topbar{
+  background:var(--bg2);border-bottom:1px solid var(--bdr);
+  display:flex;align-items:center;padding:0 24px;gap:18px;height:50px;flex-shrink:0;
+}
+.pulse{position:relative;width:9px;height:9px;flex-shrink:0}
+.pulse::before{content:'';position:absolute;inset:-3px;border-radius:50%;border:1.5px solid #8B5CF6;animation:ring 2s infinite;opacity:.5}
+.pulse::after{content:'';position:absolute;inset:0;background:#8B5CF6;border-radius:50%}
+@keyframes ring{0%{transform:scale(1);opacity:.6}100%{transform:scale(2.4);opacity:0}}
+.logo{font-family:var(--mono);font-size:15px;font-weight:500;color:#8B5CF6;letter-spacing:.14em}
+.logo-sub{font-family:var(--mono);font-size:10px;color:var(--text3);letter-spacing:.08em}
+.sep{width:1px;height:22px;background:var(--bdr2)}
+.tb-status{font-family:var(--mono);font-size:11px;color:var(--text3);display:flex;align-items:center;gap:6px}
+.tb-dot{width:6px;height:6px;border-radius:50%;background:#8B5CF6;animation:pulse-dot 2s infinite}
+@keyframes pulse-dot{0%,100%{opacity:1}50%{opacity:.2}}
+.tb-right{margin-left:auto;display:flex;align-items:center;gap:12px}
+.tb-chip{font-family:var(--mono);font-size:10px;color:var(--text3);border:1px solid var(--bdr2);padding:3px 10px;border-radius:20px;background:var(--bg3)}
+.layer-chip{font-family:var(--mono);font-size:10px;padding:3px 12px;border-radius:20px;border:1px solid var(--bdr2);color:var(--text3);background:var(--bg3);transition:all .4s;font-weight:600;letter-spacing:.05em}
+
+/* === MAIN AREA: pipeline left + story right === */
+.main{flex:1;display:grid;grid-template-columns:320px 1fr;overflow:hidden}
+
+/* === LEFT: PIPELINE === */
+.pipeline-col{
+  background:var(--bg2);border-right:1px solid var(--bdr);
+  display:flex;flex-direction:column;overflow:hidden;
+}
+.col-hdr{padding:14px 18px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;gap:8px}
+.col-tag{font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.12em;color:var(--text3)}
+.col-title{font-size:12px;font-weight:600;color:var(--text)}
+.pipeline-body{flex:1;padding:14px;display:flex;flex-direction:column;gap:0;overflow-y:auto}
+.pipeline-body::-webkit-scrollbar{width:3px}
+.pipeline-body::-webkit-scrollbar-thumb{background:var(--bdr2);border-radius:2px}
+
+/* layer block */
+.layer-block{position:relative;padding-left:36px;padding-bottom:18px}
+.layer-block:last-child{padding-bottom:0}
+/* vertical connector line */
+.layer-block::before{
+  content:'';position:absolute;left:12px;top:26px;bottom:0;
+  width:1.5px;background:var(--bdr2);transition:background .5s;
+}
+.layer-block:last-child::before{display:none}
+.layer-block.active::before{background:var(--lc,#888)}
+
+/* circle */
+.l-circle{
+  position:absolute;left:4px;top:4px;
+  width:18px;height:18px;border-radius:50%;
+  border:1.5px solid var(--bdr2);background:var(--bg3);
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:8px;color:var(--text3);
+  transition:all .4s;flex-shrink:0;
+}
+.layer-block.active .l-circle{border-color:var(--lc,#888);color:var(--lc,#888);background:color-mix(in srgb, var(--lc,#888) 12%, var(--bg3))}
+.layer-block.done .l-circle{border-color:var(--lc,#888);background:var(--lc,#888);color:#080B11;content:'✓'}
+
+/* card inside block */
+.l-card{background:var(--bg3);border:1px solid var(--bdr);border-radius:8px;padding:10px 12px;transition:border-color .4s,background .4s;cursor:default}
+.layer-block.active .l-card{border-color:var(--lc,#888);background:color-mix(in srgb, var(--lc,#888) 5%, var(--bg3))}
+.layer-block.done .l-card{opacity:.55}
+.l-top{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.l-badge{font-family:var(--mono);font-size:8px;font-weight:600;padding:2px 7px;border-radius:10px;letter-spacing:.1em;white-space:nowrap}
+.l-name{font-size:12px;font-weight:600;color:var(--text)}
+.l-desc{font-family:var(--mono);font-size:9px;color:var(--text3);line-height:1.6}
+.l-progress{margin-top:8px;height:2px;background:rgba(255,255,255,.05);border-radius:1px;overflow:hidden}
+.l-prog-fill{height:2px;border-radius:1px;width:0%;transition:width 1.8s cubic-bezier(.4,0,.2,1)}
+
+/* === RIGHT: STORY PANEL === */
+.story-col{display:flex;flex-direction:column;overflow:hidden}
+.story-hdr{padding:14px 22px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;gap:10px;background:var(--bg2)}
+.story-hdr-title{font-size:12px;font-weight:600;color:var(--text);flex:1}
+
+/* story body - scrollable */
+.story-body{flex:1;overflow-y:auto;padding:20px 22px;display:flex;flex-direction:column;gap:14px}
+.story-body::-webkit-scrollbar{width:3px}
+.story-body::-webkit-scrollbar-thumb{background:var(--bdr2);border-radius:2px}
+
+/* PROFILE CARD (always visible) */
+.profile-card{
+  background:var(--bg2);border:1px solid var(--bdr2);border-radius:12px;
+  padding:16px 20px;display:flex;align-items:center;gap:16px;flex-shrink:0;
+}
+.avatar{
+  width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#8B5CF6,#3B82F6);
+  display:flex;align-items:center;justify-content:center;
+  font-size:17px;font-weight:700;color:#fff;flex-shrink:0;
+}
+.profile-info{flex:1}
+.profile-name{font-size:15px;font-weight:700;color:var(--text);margin-bottom:2px}
+.profile-role{font-family:var(--mono);font-size:10px;color:var(--text3)}
+.profile-tags{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.ptag{font-family:var(--mono);font-size:9px;padding:2px 8px;border-radius:10px;border:1px solid var(--bdr2);color:var(--text3)}
+
+/* SKILL BARS (appear in L2) */
+.skill-bars{background:var(--bg2);border:1px solid var(--bdr);border-radius:10px;padding:14px 16px;display:none}
+.skill-bars.show{display:block;animation:fade-in .4s ease}
+.sb-title{font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.12em;color:var(--text3);margin-bottom:12px}
+.sb-row{margin-bottom:10px}
+.sb-top{display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px}
+.sb-name{color:var(--text2)}
+.sb-val{font-family:var(--mono);font-size:10px}
+.sb-bg{height:5px;background:rgba(255,255,255,.05);border-radius:3px;overflow:hidden}
+.sb-fill{height:5px;border-radius:3px;width:0%;transition:width 1.5s cubic-bezier(.4,0,.2,1)}
+
+/* GAP CARDS (appear in L3) */
+.gap-section{display:none}
+.gap-section.show{display:block;animation:fade-in .4s ease}
+.gap-section-title{font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.12em;color:var(--text3);margin-bottom:10px}
+.gap-card{
+  background:var(--bg2);border:1px solid var(--bdr);border-radius:10px;
+  padding:12px 14px;margin-bottom:8px;
+  display:flex;align-items:center;gap:14px;
+}
+.gap-card.highlight{animation:glow-card .5s ease}
+@keyframes glow-card{0%{box-shadow:0 0 0 0 rgba(245,158,11,.4)}100%{box-shadow:0 0 0 10px rgba(245,158,11,0)}}
+.gap-icon{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.gap-body{flex:1}
+.gap-name{font-size:12px;font-weight:600;color:var(--text);margin-bottom:2px}
+.gap-meta{font-family:var(--mono);font-size:9px;color:var(--text3)}
+.gap-urgency{font-family:var(--mono);font-size:9px;padding:2px 8px;border-radius:10px;font-weight:600}
+
+/* PATHWAY (appear in L4) */
+.pathway-section{display:none}
+.pathway-section.show{display:block;animation:fade-in .4s ease}
+.pw-title{font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.12em;color:var(--text3);margin-bottom:10px}
+.pw-card{background:var(--bg2);border:1px solid rgba(0,212,170,.2);border-radius:10px;padding:14px 16px}
+.pw-header{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.pw-for{font-size:13px;font-weight:600;color:var(--text)}
+.pw-sub{font-family:var(--mono);font-size:9px;color:var(--text3)}
+.pw-steps{display:flex;flex-direction:column;gap:0}
+.pw-step{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid var(--bdr)}
+.pw-step:last-child{border-bottom:none;padding-bottom:0}
+.pw-week{font-family:var(--mono);font-size:9px;color:#00D4AA;font-weight:600;flex-shrink:0;width:44px;margin-top:1px}
+.pw-content{font-size:11px;color:var(--text2);line-height:1.5}
+.pw-type{font-family:var(--mono);font-size:8px;color:var(--text3);margin-top:2px}
+
+/* ROI PANEL (appear in L5) */
+.roi-section{display:none}
+.roi-section.show{display:block;animation:fade-in .4s ease}
+.roi-title{font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.12em;color:#F43F5E;margin-bottom:10px}
+.roi-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.roi-tile{background:var(--bg2);border:1px solid var(--bdr);border-radius:10px;padding:12px 14px}
+.roi-label{font-family:var(--mono);font-size:9px;color:var(--text3);margin-bottom:4px}
+.roi-val{font-size:20px;font-weight:700;color:var(--text);line-height:1}
+.roi-unit{font-family:var(--mono);font-size:9px;color:var(--text3);margin-top:3px}
+.roi-loop{background:rgba(244,63,94,.06);border:1px solid rgba(244,63,94,.2);border-radius:10px;padding:12px 14px;font-family:var(--mono);font-size:10px;color:#F43F5E}
+
+@keyframes fade-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* PROCESSING TOAST */
+.toast{
+  position:fixed;bottom:56px;left:50%;transform:translateX(-50%);
+  background:var(--bg3);border:1px solid var(--bdr2);border-radius:10px;
+  padding:10px 18px;display:flex;align-items:center;gap:10px;
+  font-family:var(--mono);font-size:11px;color:var(--text2);
+  box-shadow:0 8px 32px rgba(0,0,0,.5);
+  opacity:0;pointer-events:none;transition:opacity .3s;white-space:nowrap;z-index:100;
+}
+.toast.show{opacity:1}
+.toast-dot{width:7px;height:7px;border-radius:50%;animation:pulse-dot 1s infinite;flex-shrink:0}
+.dots::after{content:'';animation:dots 1.2s infinite}
+@keyframes dots{0%{content:''}33%{content:'.'}66%{content:'..'}100%{content:'...'}}
+
+/* CONFIRMATION MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;z-index:200;align-items:flex-end;justify-content:center;padding-bottom:60px}
+.modal-overlay.show{display:flex;animation:fade-in .25s}
+.modal{
+  background:var(--bg3);border:1px solid var(--bdr2);border-radius:14px;
+  width:440px;overflow:hidden;
+  box-shadow:0 -4px 60px rgba(0,0,0,.6);
+}
+.modal-hdr{padding:14px 18px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;gap:10px}
+.modal-hdr-label{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.1em;flex:1}
+.modal-hdr-layer{font-family:var(--mono);font-size:9px;color:var(--text3)}
+.modal-body{padding:18px}
+.modal-title{font-size:16px;font-weight:700;color:var(--text);margin-bottom:6px;line-height:1.3}
+.modal-desc{font-size:12px;color:var(--text2);line-height:1.6;margin-bottom:14px}
+.modal-meta{display:flex;gap:14px;margin-bottom:16px;flex-wrap:wrap}
+.mm-item{display:flex;flex-direction:column;gap:2px}
+.mm-label{font-family:var(--mono);font-size:8px;text-transform:uppercase;letter-spacing:.1em;color:var(--text3)}
+.mm-val{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--text)}
+.modal-bar-bg{height:4px;background:rgba(255,255,255,.06);border-radius:2px;overflow:hidden;margin-bottom:16px}
+.modal-bar-fg{height:4px;border-radius:2px;width:0%;transition:width 1s .1s cubic-bezier(.4,0,.2,1)}
+.modal-btns{display:flex;gap:8px}
+.btn-confirm{flex:1;padding:10px;border:none;border-radius:8px;font-family:var(--sans);font-size:12px;font-weight:700;cursor:pointer;transition:all .15s;letter-spacing:.02em}
+.btn-confirm:hover{filter:brightness(1.12);transform:translateY(-1px)}
+.btn-skip{padding:10px 18px;background:var(--bg4);color:var(--text3);font-family:var(--sans);font-size:12px;border:1px solid var(--bdr2);border-radius:8px;cursor:pointer;transition:all .15s}
+.btn-skip:hover{color:var(--text)}
+
+/* === DEMO BAR === */
+.demo-bar{
+  background:var(--bg2);border-top:1px solid var(--bdr);
+  padding:0 22px;display:flex;align-items:center;gap:12px;height:44px;flex-shrink:0;
+}
+.d-label{font-family:var(--mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.1em}
+.d-btn{font-family:var(--mono);font-size:11px;padding:6px 14px;border-radius:6px;cursor:pointer;border:1px solid var(--bdr2);background:var(--bg3);color:var(--text2);transition:all .15s;text-transform:uppercase;letter-spacing:.06em}
+.d-btn:hover{border-color:#8B5CF6;color:#8B5CF6}
+.d-btn.primary{background:#8B5CF6;color:#fff;border-color:#8B5CF6;font-weight:600}
+.d-btn.primary:hover{filter:brightness(1.1)}
+.d-btn:disabled{opacity:.35;cursor:not-allowed}
+.d-prog-wrap{flex:1;height:3px;background:var(--bdr2);border-radius:2px;overflow:hidden;margin-left:6px}
+.d-prog{height:3px;background:#8B5CF6;border-radius:2px;transition:width .5s;width:0%}
+.d-step{font-family:var(--mono);font-size:10px;color:var(--text3);white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="pulse"></div>
+  <span class="logo">APEX</span>
+  <span class="logo-sub">AI-Powered Upskilling Engine · WT Practice</span>
+  <div class="sep"></div>
+  <div class="tb-status">
+    <div class="tb-dot"></div>
+    <span id="tbStatus">Pipeline ready · awaiting ARIA insights</span>
+  </div>
+  <div class="tb-right">
+    <span class="layer-chip" id="layerChip">IDLE</span>
+    <span class="tb-chip">Capgemini Invent</span>
+    <span style="font-family:var(--mono);font-size:11px;color:var(--text3)" id="tbTime">--:--:--</span>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- LEFT: PIPELINE -->
+  <div class="pipeline-col">
+    <div class="col-hdr">
+      <span class="col-tag">Pipeline</span>
+      <span class="col-title">5-Layer Upskilling Architecture</span>
+    </div>
+    <div class="pipeline-body">
+
+      <div class="layer-block" id="lb1" style="--lc:var(--l1)">
+        <div class="l-circle" id="lc1">L1</div>
+        <div class="l-card">
+          <div class="l-top">
+            <span class="l-badge" style="background:rgba(59,130,246,.15);color:#3B82F6">SENSE</span>
+            <span class="l-name">Market Signal Ingestion</span>
+          </div>
+          <div class="l-desc">Ingests industry reports, job postings &amp; skill trend data. Builds a live demand map of which skills are rising.</div>
+          <div class="l-progress"><div class="l-prog-fill" id="lp1" style="background:#3B82F6"></div></div>
+        </div>
+      </div>
+
+      <div class="layer-block" id="lb2" style="--lc:var(--l2)">
+        <div class="l-circle" id="lc2">L2</div>
+        <div class="l-card">
+          <div class="l-top">
+            <span class="l-badge" style="background:rgba(139,92,246,.15);color:#8B5CF6">ASSESS</span>
+            <span class="l-name">AI Skill Inference Engine</span>
+          </div>
+          <div class="l-desc">LLM-powered conversation assesses consultant skills across a 120-node taxonomy. No manual surveys.</div>
+          <div class="l-progress"><div class="l-prog-fill" id="lp2" style="background:#8B5CF6"></div></div>
+        </div>
+      </div>
+
+      <div class="layer-block" id="lb3" style="--lc:var(--l3)">
+        <div class="l-circle" id="lc3">L3</div>
+        <div class="l-card">
+          <div class="l-top">
+            <span class="l-badge" style="background:rgba(245,158,11,.15);color:#F59E0B">MATCH</span>
+            <span class="l-name">Gap Mapping</span>
+          </div>
+          <div class="l-desc">Overlays market demand with individual skill profiles. Surfaces the specific gaps that matter most right now.</div>
+          <div class="l-progress"><div class="l-prog-fill" id="lp3" style="background:#F59E0B"></div></div>
+        </div>
+      </div>
+
+      <div class="layer-block" id="lb4" style="--lc:var(--l4)">
+        <div class="l-circle" id="lc4">L4</div>
+        <div class="l-card">
+          <div class="l-top">
+            <span class="l-badge" style="background:rgba(0,212,170,.15);color:#00D4AA">LEARN</span>
+            <span class="l-name">Personalised Learning Pathway</span>
+          </div>
+          <div class="l-desc">Auto-generates a prioritised learning plan: curated content, simulations, stretch projects. Adapts weekly.</div>
+          <div class="l-progress"><div class="l-prog-fill" id="lp4" style="background:#00D4AA"></div></div>
+        </div>
+      </div>
+
+      <div class="layer-block" id="lb5" style="--lc:var(--l5)">
+        <div class="l-circle" id="lc5">L5</div>
+        <div class="l-card">
+          <div class="l-top">
+            <span class="l-badge" style="background:rgba(244,63,94,.15);color:#F43F5E">MEASURE</span>
+            <span class="l-name">Outcome Tracking &amp; ROI</span>
+          </div>
+          <div class="l-desc">Tracks learning outcomes against business KPIs. Feeds results back into L1 to close the loop.</div>
+          <div class="l-progress"><div class="l-prog-fill" id="lp5" style="background:#F43F5E"></div></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- RIGHT: STORY -->
+  <div class="story-col">
+    <div class="story-hdr">
+      <span style="font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.12em;color:var(--text3)">Employee View</span>
+      <span class="story-hdr-title" id="storyTitle">Consultant Profile · Live Upskilling Journey</span>
+    </div>
+    <div class="story-body" id="storyBody">
+
+      <!-- Profile card - always shown -->
+      <div class="profile-card">
+        <div class="avatar">S</div>
+        <div class="profile-info">
+          <div class="profile-name">Saloni</div>
+          <div class="profile-role">Consultant · Workforce Transformation Practice · Capgemini Invent</div>
+          <div class="profile-tags">
+            <span class="ptag">Change Management</span>
+            <span class="ptag">Org Design</span>
+            <span class="ptag">Stakeholder Engagement</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- L2: Skill Assessment -->
+      <div class="skill-bars" id="skillBars">
+        <div class="sb-title">AI Skill Assessment · ARIA inference output</div>
+        <div class="sb-row">
+          <div class="sb-top">
+            <span class="sb-name">Change Management</span>
+            <span class="sb-val" style="color:#00D4AA">84%</span>
+          </div>
+          <div class="sb-bg"><div class="sb-fill" id="sf1" style="background:#00D4AA;width:0%"></div></div>
+        </div>
+        <div class="sb-row">
+          <div class="sb-top">
+            <span class="sb-name">AI Strategy &amp; Roadmapping</span>
+            <span class="sb-val" style="color:#F59E0B">51%</span>
+          </div>
+          <div class="sb-bg"><div class="sb-fill" id="sf2" style="background:#F59E0B;width:0%"></div></div>
+        </div>
+        <div class="sb-row">
+          <div class="sb-top">
+            <span class="sb-name">Agentic AI Design</span>
+            <span class="sb-val" style="color:#F43F5E">28%</span>
+          </div>
+          <div class="sb-bg"><div class="sb-fill" id="sf3" style="background:#F43F5E;width:0%"></div></div>
+        </div>
+        <div class="sb-row">
+          <div class="sb-top">
+            <span class="sb-name">Data-Driven HR Analytics</span>
+            <span class="sb-val" style="color:#F59E0B">47%</span>
+          </div>
+          <div class="sb-bg"><div class="sb-fill" id="sf4" style="background:#F59E0B;width:0%"></div></div>
+        </div>
+        <div class="sb-row">
+          <div class="sb-top">
+            <span class="sb-name">Workforce Scenario Planning</span>
+            <span class="sb-val" style="color:#00D4AA">76%</span>
+          </div>
+          <div class="sb-bg"><div class="sb-fill" id="sf5" style="background:#00D4AA;width:0%"></div></div>
+        </div>
+      </div>
+
+      <!-- L3: Gap cards -->
+      <div class="gap-section" id="gapSection">
+        <div class="gap-section-title">Priority Skill Gaps · matched to market demand</div>
+        <div id="gapCards"></div>
+      </div>
+
+      <!-- L4: Pathway -->
+      <div class="pathway-section" id="pathwaySection">
+        <div class="pw-title">Personalised Learning Pathway · Saloni · 6-week sprint</div>
+        <div class="pw-card">
+          <div class="pw-header">
+            <div>
+              <div class="pw-for">Agentic AI Design</div>
+              <div class="pw-sub">Priority #1 gap · adapted to WT consulting context</div>
+            </div>
+          </div>
+          <div class="pw-steps">
+            <div class="pw-step">
+              <div class="pw-week">Wk 1-2</div>
+              <div>
+                <div class="pw-content">DeepLearning.AI: Agentic AI and Autonomous Agents (6h self-paced)</div>
+                <div class="pw-type">Foundation · Online Course</div>
+              </div>
+            </div>
+            <div class="pw-step">
+              <div class="pw-week">Wk 3</div>
+              <div>
+                <div class="pw-content">Internal Academy: LangGraph simulation — build a mini-agent for a WT use case (3h + project)</div>
+                <div class="pw-type">Applied · Internal Module</div>
+              </div>
+            </div>
+            <div class="pw-step">
+              <div class="pw-week">Wk 4-5</div>
+              <div>
+                <div class="pw-content">Peer cohort: co-design an agentic workflow with 2 colleagues, present to practice lead</div>
+                <div class="pw-type">Collaborative · Stretch Project</div>
+              </div>
+            </div>
+            <div class="pw-step">
+              <div class="pw-week">Wk 6</div>
+              <div>
+                <div class="pw-content">Lead the AI section in the next client proposal — apply skills in a live context</div>
+                <div class="pw-type">Application · Live Project</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- L5: ROI -->
+      <div class="roi-section" id="roiSection">
+        <div class="roi-title">ROI Dashboard · L5 Measure · outcomes after 6-week sprint</div>
+        <div class="roi-grid">
+          <div class="roi-tile">
+            <div class="roi-label">Agentic AI proficiency</div>
+            <div class="roi-val" id="r1">—</div>
+            <div class="roi-unit">up from 28%</div>
+          </div>
+          <div class="roi-tile">
+            <div class="roi-label">Proposals contributed to</div>
+            <div class="roi-val" id="r2">—</div>
+            <div class="roi-unit">in sprint period</div>
+          </div>
+          <div class="roi-tile">
+            <div class="roi-label">Time to close gap</div>
+            <div class="roi-val" id="r3">—</div>
+            <div class="roi-unit">vs 3mo manual process</div>
+          </div>
+          <div class="roi-tile">
+            <div class="roi-label">Skills closed vs baseline</div>
+            <div class="roi-val" id="r4">—</div>
+            <div class="roi-unit">of 4 identified gaps</div>
+          </div>
+        </div>
+        <div class="roi-loop">Signal feeds back to L1 — Saloni added to senior AI talent pool. Next cycle begins automatically.</div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <div class="toast-dot" id="toastDot"></div>
+  <span id="toastText">Processing<span class="dots"></span></span>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-hdr">
+      <span class="modal-hdr-label" id="mHdrLabel" style="color:#F59E0B">APEX matched a skill gap</span>
+      <span class="modal-hdr-layer" id="mLayer">L3 MATCH</span>
+    </div>
+    <div class="modal-body">
+      <div class="modal-title" id="mTitle">AI Strategy &amp; Roadmapping</div>
+      <div class="modal-desc" id="mDesc">High market demand. Current proficiency below threshold.</div>
+      <div class="modal-meta">
+        <div class="mm-item">
+          <span class="mm-label">Priority</span>
+          <span class="mm-val" id="mPriority">High</span>
+        </div>
+        <div class="mm-item">
+          <span class="mm-label">Current score</span>
+          <span class="mm-val" id="mCurrent">51%</span>
+        </div>
+        <div class="mm-item">
+          <span class="mm-label">Target</span>
+          <span class="mm-val" id="mTarget">80%</span>
+        </div>
+      </div>
+      <div class="modal-bar-bg"><div class="modal-bar-fg" id="mBar"></div></div>
+      <div class="modal-btns">
+        <button class="btn-confirm" id="mConfirmBtn" onclick="confirmModal()">Add to priority list</button>
+        <button class="btn-skip" onclick="skipModal()">Skip</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DEMO BAR -->
+<div class="demo-bar">
+  <span class="d-label">Demo</span>
+  <button class="d-btn primary" id="playBtn" onclick="runDemo()">Play</button>
+  <button class="d-btn" onclick="resetDemo()">Reset</button>
+  <div class="d-prog-wrap"><div class="d-prog" id="dProg"></div></div>
+  <span class="d-step" id="dStep">Ready — press Play</span>
+</div>
+
+<script>
+var demoRunning = false;
+var demoTimer = null;
+var modalWaiting = false;
+var pendingModal = null;
+var confirmedGaps = [];
+var totalModals = 0;
+var doneModals = 0;
+
+// === CLOCK ===
+function tickClock() {
+  document.getElementById('tbTime').textContent =
+    new Date().toLocaleTimeString('en-IN', {hour12: false});
+}
+setInterval(tickClock, 1000);
+tickClock();
+
+// === LAYER HELPERS ===
+var layerCols = {l1:'#3B82F6',l2:'#8B5CF6',l3:'#F59E0B',l4:'#00D4AA',l5:'#F43F5E'};
+
+function setLayerActive(id) {
+  ['l1','l2','l3','l4','l5'].forEach(function(l) {
+    document.getElementById('lb'+l.slice(1)).classList.remove('active','done');
+  });
+  document.getElementById('lb'+id.slice(1)).classList.add('active');
+  var col = layerCols[id];
+  var chip = document.getElementById('layerChip');
+  chip.textContent = id.toUpperCase().replace('l','L') + ' ' + getLayerName(id);
+  chip.style.color = col;
+  chip.style.borderColor = col;
+  chip.style.background = col + '18';
+}
+
+function setLayerDone(id) {
+  var el = document.getElementById('lb'+id.slice(1));
+  el.classList.remove('active');
+  el.classList.add('done');
+  var bar = document.getElementById('lp'+id.slice(1));
+  bar.style.width = '100%';
+  var circle = document.getElementById('lc'+id.slice(1));
+  var col = layerCols[id];
+  circle.style.background = col;
+  circle.style.borderColor = col;
+  circle.style.color = '#080B11';
+  circle.textContent = 'ok';
+}
+
+function getLayerName(id) {
+  var names = {l1:'SENSE',l2:'ASSESS',l3:'MATCH',l4:'LEARN',l5:'MEASURE'};
+  return names[id] || '';
+}
+
+// === TOAST ===
+function showToast(msg, col) {
+  var t = document.getElementById('toast');
+  document.getElementById('toastText').innerHTML = msg + '<span class="dots"></span>';
+  document.getElementById('toastDot').style.background = col || '#8B5CF6';
+  t.classList.add('show');
+}
+function hideToast() {
+  document.getElementById('toast').classList.remove('show');
+}
+
+// === MODAL ===
+function showModal(data) {
+  pendingModal = data;
+  document.getElementById('mHdrLabel').textContent = data.hdrLabel;
+  document.getElementById('mHdrLabel').style.color = data.col;
+  document.getElementById('mLayer').textContent = data.layer;
+  document.getElementById('mTitle').textContent = data.title;
+  document.getElementById('mDesc').textContent = data.desc;
+  document.getElementById('mPriority').textContent = data.priority;
+  document.getElementById('mCurrent').textContent = data.current;
+  document.getElementById('mTarget').textContent = data.target;
+  var btn = document.getElementById('mConfirmBtn');
+  btn.style.background = data.col;
+  btn.style.color = '#fff';
+  var bar = document.getElementById('mBar');
+  bar.style.background = data.col;
+  bar.style.width = '0%';
+  document.getElementById('modalOverlay').classList.add('show');
+  setTimeout(function() { bar.style.width = data.barPct; }, 120);
+}
+
+function confirmModal() {
+  if (!pendingModal) return;
+  document.getElementById('modalOverlay').classList.remove('show');
+  var d = pendingModal;
+  pendingModal = null;
+  if (d.onConfirm) d.onConfirm();
+  doneModals++;
+  document.getElementById('dProg').style.width = Math.round((doneModals/totalModals)*100) + '%';
+  setTimeout(function() { modalWaiting = false; }, 400);
+}
+
+function skipModal() {
+  document.getElementById('modalOverlay').classList.remove('show');
+  pendingModal = null;
+  doneModals++;
+  setTimeout(function() { modalWaiting = false; }, 400);
+}
+
+// === GAP CARDS ===
+function addGapCard(gap) {
+  confirmedGaps.push(gap);
+  var container = document.getElementById('gapCards');
+  var urgCol = gap.priority === 'Critical' ? '#F43F5E' : gap.priority === 'High' ? '#F59E0B' : '#3B82F6';
+  var div = document.createElement('div');
+  div.className = 'gap-card highlight';
+  div.innerHTML =
+    '<div class="gap-icon" style="background:' + gap.col + '18">' + gap.icon + '</div>' +
+    '<div class="gap-body">' +
+      '<div class="gap-name">' + gap.name + '</div>' +
+      '<div class="gap-meta">Current: ' + gap.current + ' &nbsp;·&nbsp; Target: ' + gap.target + '</div>' +
+    '</div>' +
+    '<span class="gap-urgency" style="background:' + urgCol + '18;color:' + urgCol + '">' + gap.priority + '</span>';
+  container.appendChild(div);
+}
+
+// === STATUS HELPER ===
+function setStatus(msg) {
+  document.getElementById('tbStatus').textContent = msg;
+}
+
+// === SKILL BARS ANIMATION ===
+function animateSkillBars() {
+  setTimeout(function() { document.getElementById('sf1').style.width = '84%'; }, 100);
+  setTimeout(function() { document.getElementById('sf2').style.width = '51%'; }, 300);
+  setTimeout(function() { document.getElementById('sf3').style.width = '28%'; }, 500);
+  setTimeout(function() { document.getElementById('sf4').style.width = '47%'; }, 700);
+  setTimeout(function() { document.getElementById('sf5').style.width = '76%'; }, 900);
+}
+
+// === ROI ANIMATION ===
+function animateROI() {
+  var vals = [
+    {id:'r1', val:'74%', delay:200},
+    {id:'r2', val:'3', delay:500},
+    {id:'r3', val:'6 wks', delay:800},
+    {id:'r4', val:'3 of 4', delay:1100}
+  ];
+  vals.forEach(function(v) {
+    setTimeout(function() {
+      var el = document.getElementById(v.id);
+      el.textContent = '...';
+      setTimeout(function() { el.textContent = v.val; }, 400);
+    }, v.delay);
+  });
+}
+
+// === DEMO SEQUENCE ===
+var seq = [
+  // L1 SENSE
+  {t:0,    fn: function() {
+    setLayerActive('l1');
+    setStatus('L1 SENSE: scanning industry skill demand signals');
+    showToast('Ingesting WEF Future of Jobs report, LinkedIn skill trends, internal RFP scan', '#3B82F6');
+    document.getElementById('dStep').textContent = 'L1 SENSE: reading market demand signals';
+  }},
+  {t:2200, fn: function() {
+    showToast('Signal classification complete: AI skills demand up 280% YoY across WT consulting engagements', '#3B82F6');
+    document.getElementById('dStep').textContent = 'L1: demand heatmap generated';
+  }},
+  {t:4200, fn: function() {
+    hideToast();
+    setLayerDone('l1');
+  }},
+
+  // L2 ASSESS
+  {t:4600, fn: function() {
+    setLayerActive('l2');
+    setStatus('L2 ASSESS: ARIA inference engine reading Saloni skill profile');
+    showToast('LLM conversational assessment running — inferring proficiency from project history and evidence', '#8B5CF6');
+    document.getElementById('dStep').textContent = 'L2 ASSESS: AI inferring skill levels';
+  }},
+  {t:6800, fn: function() {
+    hideToast();
+    document.getElementById('skillBars').classList.add('show');
+    animateSkillBars();
+    setStatus('L2 ASSESS: skill profile generated for Saloni — 5 skills assessed');
+    document.getElementById('dStep').textContent = 'L2: skill profile ready — click gaps to confirm';
+    document.getElementById('storyTitle').textContent = 'Skill Assessment complete · 2 critical gaps identified';
+  }},
+  {t:8800, fn: function() {
+    setLayerDone('l2');
+  }},
+
+  // L3 MATCH
+  {t:9200, fn: function() {
+    setLayerActive('l3');
+    setStatus('L3 MATCH: overlaying market demand with Saloni skill profile');
+    document.getElementById('gapSection').classList.add('show');
+    document.getElementById('dStep').textContent = 'L3 MATCH: confirm gaps to add to report';
+  }},
+  {t:9800, fn: function() {
+    modalWaiting = true;
+    showModal({
+      hdrLabel: 'APEX matched a priority gap',
+      col: '#F43F5E',
+      layer: 'L3 MATCH',
+      title: 'Agentic AI Design',
+      desc: 'Market demand is surging — clients increasingly expect consultants to design and explain agentic AI workflows. Saloni current proficiency is 28%, well below the 75% practice threshold.',
+      priority: 'Critical',
+      current: '28%',
+      target: '75%',
+      barPct: '28%',
+      icon: 'AI',
+      name: 'Agentic AI Design',
+      onConfirm: function() {
+        addGapCard({name:'Agentic AI Design', priority:'Critical', current:'28%', target:'75%', col:'#F43F5E', icon:'AI'});
+      }
+    });
+  }},
+  {t:0, fn: function() {
+    if (modalWaiting) return;
+    modalWaiting = true;
+    showModal({
+      hdrLabel: 'APEX matched a priority gap',
+      col: '#F59E0B',
+      layer: 'L3 MATCH',
+      title: 'AI Strategy & Roadmapping',
+      desc: 'Saloni has a foundation (51%) but clients expect 80%+ for proposal leadership. Gap is blocking contribution to senior AI conversations in active engagements.',
+      priority: 'High',
+      current: '51%',
+      target: '80%',
+      barPct: '51%',
+      icon: 'ST',
+      name: 'AI Strategy & Roadmapping',
+      onConfirm: function() {
+        addGapCard({name:'AI Strategy & Roadmapping', priority:'High', current:'51%', target:'80%', col:'#F59E0B', icon:'ST'});
+      }
+    });
+  }},
+  {t:0, fn: function() {
+    if (modalWaiting) return;
+    hideToast();
+    setLayerDone('l3');
+    document.getElementById('dStep').textContent = 'L3 complete: 2 gaps confirmed';
+    document.getElementById('storyTitle').textContent = 'Gap report finalised · pathway generation starting';
+  }},
+
+  // L4 LEARN
+  {t:1200, fn: function() {
+    setLayerActive('l4');
+    setStatus('L4 LEARN: generating personalised 6-week pathway for Saloni');
+    showToast('RAG pipeline curating content — sequencing by Blooms Taxonomy levels, aligned to WT project calendar', '#00D4AA');
+    document.getElementById('dStep').textContent = 'L4 LEARN: building learning pathway';
+  }},
+  {t:3000, fn: function() {
+    hideToast();
+    document.getElementById('pathwaySection').classList.add('show');
+    document.getElementById('storyTitle').textContent = 'Learning pathway ready · 6-week sprint for Saloni';
+    setStatus('L4 LEARN: pathway generated — foundation through live application');
+    document.getElementById('dStep').textContent = 'L4: pathway generated';
+
+    var el = document.getElementById('storyBody');
+    el.scrollTo({top: el.scrollHeight, behavior: 'smooth'});
+  }},
+  {t:2400, fn: function() {
+    setLayerDone('l4');
+  }},
+
+  // L5 MEASURE
+  {t:800, fn: function() {
+    setLayerActive('l5');
+    setStatus('L5 MEASURE: tracking outcomes and calculating ROI');
+    showToast('Correlating proficiency gains with proposal KPIs and delivery quality scores', '#F43F5E');
+    document.getElementById('dStep').textContent = 'L5 MEASURE: calculating ROI';
+  }},
+  {t:2800, fn: function() {
+    hideToast();
+    document.getElementById('roiSection').classList.add('show');
+    animateROI();
+    setStatus('L5 MEASURE: ROI dashboard live — loop closing back to L1');
+    document.getElementById('storyTitle').textContent = 'Sprint complete · ROI measured · loop closed';
+    document.getElementById('dStep').textContent = 'L5: outcomes tracked — demo complete';
+    document.getElementById('dProg').style.width = '100%';
+    var el = document.getElementById('storyBody');
+    el.scrollTo({top: el.scrollHeight, behavior: 'smooth'});
+  }},
+  {t:1800, fn: function() {
+    setLayerDone('l5');
+    var chip = document.getElementById('layerChip');
+    chip.textContent = 'COMPLETE';
+    chip.style.color = '#00D4AA';
+    chip.style.borderColor = '#00D4AA';
+    chip.style.background = 'rgba(0,212,170,.1)';
+    document.getElementById('playBtn').disabled = false;
+    document.getElementById('playBtn').textContent = 'Replay';
+    demoRunning = false;
+  }}
+];
+
+function runDemo() {
+  if (demoRunning) return;
+  demoRunning = true;
+  document.getElementById('playBtn').disabled = true;
+  document.getElementById('playBtn').textContent = 'Running...';
+  totalModals = 2;
+  doneModals = 0;
+
+  var idx = 0;
+  var cumTime = 0;
+
+  function schedule() {
+    if (idx >= seq.length) return;
+    var step = seq[idx];
+    idx++;
+    var delay = step.t;
+
+    // if modal is waiting, poll
+    if (modalWaiting && delay === 0) {
+      setTimeout(function() {
+        if (modalWaiting) { idx--; schedule(); }
+        else { runStep(step); schedule(); }
+      }, 150);
+      return;
+    }
+
+    demoTimer = setTimeout(function() {
+      runStep(step);
+      schedule();
+    }, delay);
+  }
+
+  function runStep(step) {
+    try { step.fn(); } catch(e) { console.warn(e); }
+  }
+
+  schedule();
+}
+
+function resetDemo() {
+  clearTimeout(demoTimer);
+  demoRunning = false;
+  modalWaiting = false;
+  pendingModal = null;
+  confirmedGaps = [];
+
+  document.getElementById('modalOverlay').classList.remove('show');
+  document.getElementById('toast').classList.remove('show');
+  document.getElementById('skillBars').classList.remove('show');
+  document.getElementById('gapSection').classList.remove('show');
+  document.getElementById('pathwaySection').classList.remove('show');
+  document.getElementById('roiSection').classList.remove('show');
+  document.getElementById('gapCards').innerHTML = '';
+  ['sf1','sf2','sf3','sf4','sf5'].forEach(function(id) {
+    document.getElementById(id).style.width = '0%';
+  });
+  ['r1','r2','r3','r4'].forEach(function(id) {
+    document.getElementById(id).textContent = '---';
+  });
+  document.getElementById('dProg').style.width = '0%';
+  document.getElementById('dStep').textContent = 'Ready - press Play';
+  document.getElementById('tbStatus').textContent = 'Pipeline ready - awaiting ARIA insights';
+  document.getElementById('storyTitle').textContent = 'Consultant Profile - Live Upskilling Journey';
+
+  ['l1','l2','l3','l4','l5'].forEach(function(l) {
+    var n = l.slice(1);
+    document.getElementById('lb'+n).classList.remove('active','done');
+    document.getElementById('lp'+n).style.width = '0%';
+    document.getElementById('lc'+n).textContent = 'L'+n;
+    document.getElementById('lc'+n).style.background = '';
+    document.getElementById('lc'+n).style.borderColor = '';
+    document.getElementById('lc'+n).style.color = '';
+  });
+
+  var chip = document.getElementById('layerChip');
+  chip.textContent = 'IDLE';
+  chip.style.color = '';
+  chip.style.borderColor = '';
+  chip.style.background = '';
+
+  document.getElementById('playBtn').disabled = false;
+  document.getElementById('playBtn').textContent = 'Play';
+}
+</script>
+</body>
+</html>
